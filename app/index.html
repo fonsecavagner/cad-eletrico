@@ -432,6 +432,50 @@ Object.assign(Q,{devs,bars,wires,trilhos:false,filas:M.l.length,por:M.por,folga:
 const q4=qdc;qdc=()=>{q4();const box=$('qb').parentNode;
 box.insertAdjacentHTML('afterbegin',`<p>Modelos prontos: <select id="mq"><option value="">Escolha um quadro…</option>${Object.entries(MQ).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join('')}</select></p>`);
 $('mq').onchange=e=>{const id=e.target.value;if(!id||!confirm('Substituir a montagem do quadro por este modelo? Você pode desfazer depois.'))return;mark();modeloQuadro(id);qsel=pend=null;all()}};
+const LIB='cad-eletrico-grupos',msel=new Set(),qm=new Set();let multi=false,gd=null;
+const lerLib=()=>{try{const a=JSON.parse(localStorage.getItem(LIB));return Array.isArray(a)?a:[]}catch{return[]}};
+const gravarLib=a=>{try{localStorage.setItem(LIB,JSON.stringify(a));return true}catch{alert('Não coube no armazenamento do navegador.');return false}};
+const aviso=m=>{$('toast').textContent=m;setTimeout(()=>$('toast').textContent='',3000)};
+const membros=o=>o.grp?D.items.filter(i=>i.grp===o.grp):[o];
+const escolhidos=()=>D.items.filter(i=>msel.has(i.id)||(!msel.size&&sel&&get(sel)&&membros(get(sel)).includes(i)));
+function agrupar(){const a=escolhidos();if(a.length<2)return alert('Selecione pelo menos 2 itens (Shift+clique ou "Selecionar vários").');mark();const g=uid();a.forEach(o=>o.grp=g);msel.clear();multi=false;sel=a[0].id;all();aviso('✔ Agrupado em um item')}
+function desagrupar(){const a=escolhidos();if(!a.length)return;mark();a.forEach(o=>delete o.grp);msel.clear();all()}
+function salvarGrupo(tipo){const src=tipo==='q'?[...D.qdc.devs,...D.qdc.bars].filter(o=>qm.has(o.id)):escolhidos();if(src.length<2)return alert('Selecione pelo menos 2 itens com Shift+clique.');
+const nome=prompt('Nome do item:','Meu conjunto');if(!nome)return;
+const itens=structuredClone(src).map((o,i)=>{if(o.p)o.p=pts(src[i]).map((p,j)=>typeof src[i].p[j]==='string'&&src.some(s=>s.id===src[i].p[j])?src[i].p[j]:p);return o});
+const it={id:uid(),nome,tipo,itens,fios:tipo==='q'?D.qdc.wires.filter(w=>qm.has(w.a[0])&&qm.has(w.b[0])):[]};
+if(gravarLib([...lerLib(),it])){lista();if(tipo==='q')all();aviso('✔ "'+nome+'" salvo em Agrupamentos')}}
+function inserir(it){const c=structuredClone(it.itens),ids=new Map(c.map(o=>[o.id,uid()]));
+const xs=c.flatMap(o=>o.p?o.p.filter(Array.isArray).map(p=>p[0]):[o.x]),ys=c.flatMap(o=>o.p?o.p.filter(Array.isArray).map(p=>p[1]):[o.y]),x0=Math.min(...xs),y0=Math.min(...ys),q=it.tipo==='q';
+const X=q?20:snap(view.x+view.w/3),Y=q?20:snap(view.y+view.h/3),dx=Number.isFinite(x0)?X-x0:0,dy=Number.isFinite(y0)?Y-y0:0,g=uid();mark();
+c.forEach(o=>{o.id=ids.get(o.id);if(o.p)o.p=o.p.map(p=>typeof p==='string'?ids.get(p)||p:[p[0]+dx,p[1]+dy]);else{o.x=+o.x+dx;o.y=+o.y+dy}});
+if(q){qm.clear();c.forEach(o=>{(o.tipo?D.qdc.devs:D.qdc.bars).push(o);o.c='';qm.add(o.id)});(it.fios||[]).forEach(w=>D.qdc.wires.push({...w,a:[ids.get(w.a[0]),w.a[1]],b:[ids.get(w.b[0]),w.b[1]]}))}
+else{c.forEach(o=>{o.grp=g;D.items.push(o)});msel.clear();sel=c[0].id;pick('sel')}all()}
+const gp=document.createElement('details');gp.open=true;gp.innerHTML='<summary>Agrupamentos</summary><button id="gm" data-i="➕">Selecionar vários</button><button id="ga" data-i="🔗">Agrupar</button><button id="gu" data-i="✂️">Desagrupar</button><button id="gs" data-i="💾">Salvar como item</button><div id="gl"></div>';
+$('tools').append(gp);
+function botoes(box,tipo){box.innerHTML='';lerLib().filter(i=>i.tipo===tipo).forEach(it=>{const l=document.createElement('span');l.style.cssText='display:flex;gap:4px';const a=document.createElement('button'),x=document.createElement('button');a.textContent='📦 '+it.nome;a.style.flex='1';a.onclick=()=>inserir(it);x.textContent='×';x.style.width='auto';x.title='Excluir item salvo';x.onclick=()=>{if(confirm('Excluir o item salvo "'+it.nome+'"?')){gravarLib(lerLib().filter(i=>i.id!==it.id));lista();if(tipo==='q')all()}};l.append(a,x);box.append(l)})}
+function lista(){botoes($('gl'),'p')}
+const parar=f=>e=>{e.stopPropagation();f()};
+$('gm').onclick=parar(()=>{multi=!multi;$('gm').classList.toggle('on',multi);if(multi){pick('sel');$('gm').classList.add('on')}else{msel.clear();draw()}});
+$('ga').onclick=parar(agrupar);$('gu').onclick=parar(desagrupar);$('gs').onclick=parar(()=>salvarGrupo('p'));lista();
+S.addEventListener('pointerdown',e=>{if(tool!=='sel')return;const g=e.target.closest('[data-id]'),o=g&&get(g.dataset.id);
+if(multi||e.shiftKey){e.stopImmediatePropagation();if(o){const a=membros(o),tem=msel.has(o.id);a.forEach(i=>tem?msel.delete(i.id):msel.add(i.id));draw()}return}
+msel.clear();if(!o?.grp||e.target.dataset.h!=null)return;e.stopImmediatePropagation();sel=o.id;S.setPointerCapture?.(e.pointerId);
+const a=membros(o);gd={s:at(e),before:JSON.stringify(D),a:a.map(i=>({i,x:+i.x,y:+i.y,p:i.p&&i.p.map((p,j)=>typeof p==='string'&&a.some(m=>m.id===p)?p:pts(i)[j])}))};draw();props()},true);
+S.addEventListener('pointermove',e=>{if(!gd)return;const p=at(e),dx=Math.round(p[0]-gd.s[0]),dy=Math.round(p[1]-gd.s[1]);if(!gd.moved&&Math.hypot(dx,dy)<4)return;gd.moved=true;gd.a.forEach(({i,x,y,p})=>{if(p)i.p=p.map(v=>typeof v==='string'?v:[v[0]+dx,v[1]+dy]);else{i.x=x+dx;i.y=y+dy}});draw()});
+for(const t of['pointerup','pointercancel'])S.addEventListener(t,()=>{if(!gd)return;if(gd.moved){un.push(gd.before);re=[];all()}gd=null});
+const dr2=draw;draw=()=>{dr2();const ids=new Set(msel);const o=get(sel);if(o?.grp)membros(o).forEach(i=>ids.add(i.id));let h='';
+for(const id of ids){const b=S.querySelector(`[data-id="${CSS.escape(id)}"]`)?.getBBox?.();if(b)h+=`<rect x="${b.x-3}" y="${b.y-3}" width="${b.width+6}" height="${b.height+6}" fill="none" stroke="#f59e0b" stroke-width="2" stroke-dasharray="5 3"/>`}
+if(h)S.insertAdjacentHTML('beforeend',`<g pointer-events="none">${h}</g>`)};
+const q5=qdc;qdc=()=>{q5();const svg=$('qb'),box=svg.parentNode,Q=D.qdc,todos=()=>[...Q.devs,...Q.bars];
+box.insertAdjacentHTML('afterbegin',`<p>Agrupamentos: <small>Shift+clique nas peças (${qm.size} selecionadas)</small> <button id="qgs">💾 Salvar como item</button> <button id="qgl">Limpar seleção</button></p><div id="qgi" style="display:flex;flex-wrap:wrap;gap:6px"></div>`);
+botoes($('qgi'),'q');$('qgs').onclick=()=>salvarGrupo('q');$('qgl').onclick=()=>{qm.clear();qdc()};
+svg.querySelectorAll('[data-pc]').forEach(g=>{if(qm.has(g.dataset.pc))g.lastElementChild.setAttribute('stroke','#f59e0b'),g.lastElementChild.setAttribute('stroke-width','4')});
+let d=null;const um=svg.onpointerdown,mv=svg.onpointermove,up=svg.onpointerup,pos=e=>{const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());return[p.x,p.y]};
+svg.onpointerdown=e=>{const g=e.target.closest('[data-pc]'),id=g?.dataset.pc;if(e.shiftKey&&id){qm.has(id)?qm.delete(id):qm.add(id);return qdc()}
+if(id&&qm.has(id)&&!e.target.closest('[data-tm]')){svg.setPointerCapture(e.pointerId);d={s:pos(e),before:JSON.stringify(D),a:todos().filter(o=>qm.has(o.id)).map(o=>({o,x:+o.x,y:+o.y}))};return}um(e)};
+svg.onpointermove=e=>{if(!d)return mv(e);const p=pos(e),dx=Math.round(p[0]-d.s[0]),dy=Math.round(p[1]-d.s[1]);d.moved=true;d.a.forEach(({o,x,y})=>{o.x=x+dx;o.y=y+dy});svg.innerHTML=placa().g};
+svg.onpointerup=svg.onpointercancel=e=>{if(!d)return up(e);if(d.moved){un.push(d.before);re=[];d=null;all()}else d=null}};
 pick('sel');
 </script><script>if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});</script></body></html>
 
