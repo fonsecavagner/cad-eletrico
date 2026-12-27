@@ -1,0 +1,16 @@
+CAD ELÉTRICO - COMO ABRIR
+
+ANTES DE TUDO: extraia o ZIP (no Windows: botão direito > Extrair tudo).
+
+JEITO MAIS FÁCIL (qualquer computador, sem instalar):
+  Dê dois cliques em "1 - ABRIR AQUI.html".
+
+QUER UM ÍCONE NO WINDOWS?
+  Dê dois cliques em "2 - Instalar no Windows.bat" e use o atalho "CAD Eletrico".
+  Deixe a janela preta/azul aberta (pode minimizar) enquanto usa.
+
+LINUX: sh sistema/instalar-linux.sh        MAC: sh sistema/iniciar-mac.command
+(Linux e Mac precisam de Python 3 para esses atalhos.)
+
+IMPORTANTE: escolha UM jeito de abrir e use sempre o mesmo. Cada jeito guarda
+os projetos separadamente. Para não perder nada, use Arquivo > Salvar projeto.
