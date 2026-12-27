@@ -392,7 +392,7 @@ document.body.insertAdjacentHTML('beforeend',`<dialog id="aj" style="border:0;bo
 <li><b>Coloque a elétrica:</b> escolha lâmpadas, tomadas e interruptores, depois ligue com eletroduto ou conduíte (clique ponto a ponto e aperte Enter).</li>
 <li><b>Errou?</b> Clique em <b>↶ Desfazer</b>.</li>
 <li><b>Guarde seu trabalho:</b> <b>Arquivo ▾ → Salvar projeto</b> cria um arquivo com o nome que você escolher.</li></ol>
-<p><small>Antes de fazer a obra, peça a um eletricista ou engenheiro para conferir o projeto.</small></p><p><small>© 2026 Vagner Fonseca (vagner@vagner.net.br) · Licença AGPL-3.0-or-later, sem garantia · <a href="https://github.com/fonsecavagner/cad-eletrico" target="_blank" rel="noopener">Código-fonte</a></small></p><button id="ajok" class="on">Entendi, começar</button></dialog>`);
+<p><small>Antes de fazer a obra, peça a um eletricista ou engenheiro para conferir o projeto.</small></p><p><small>© 2026 Vagner Fonseca (vagner@vagner.net.br) · Licença AGPL-3.0-or-later, sem garantia · <a href="REPO_URL" target="_blank" rel="noopener">Código-fonte</a></small></p><button id="ajok" class="on">Entendi, começar</button></dialog>`);
 const ajb=document.createElement('button');ajb.textContent='❓ Ajuda';ajb.onclick=()=>$('aj').showModal();$('file').before(ajb);
 $('ajok').onclick=()=>{$('aj').close();try{localStorage.setItem('cad-ajuda','1')}catch{}};
 try{if(!localStorage.getItem('cad-ajuda'))$('aj').showModal?.()}catch{}
@@ -402,6 +402,36 @@ $('md').textContent='Modelo 1: casa esquemática';$('nw').textContent='Começar 
 const bt=(t,f)=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;$('md').after(b);return b};
 bt('Recuperar último trabalho',()=>{try{const d=JSON.parse(localStorage.getItem(KEY+'-anterior'));if(!valid(d))throw 0;if(confirm('Substituir o que está na tela pelo último trabalho?'))carregar(d,'✔ Trabalho recuperado')}catch{alert('Não há trabalho anterior guardado neste navegador.')}});
 bt('Modelo 2: Casa Tinguá',()=>{if(confirm('Substituir o desenho atual pelo modelo Casa Tinguá? Você pode desfazer depois.'))carregar(structuredClone(TINGUA),'✔ Modelo Casa Tinguá')});
+const MQ={
+m1:{n:'3 fileiras com IDRs',l:[['16x8','16x3','i2','20x4'],['i2','i2','16x6','20x6'],['i4','20x6','25x4']],por:18,bar:'LRB'},
+m2:{n:'DPS e IDR em cima, 3 fileiras',l:[['d4','i4'],['b25x3','20x6'],['b16','16x6','25x3']],por:12,bar:'LR'},
+m3:{n:'Compacto: DPS, disjuntores e IDR',l:[['d1','40','32x3','16x3'],['i2','20x4','25','10']],por:9,bar:'LRBB'},
+m4:{n:'Simples: geral e 8 circuitos',l:[['16x4','g63','d1'],['16x4','20x4']],por:10,bar:'TB'},
+m5:{n:'Pequeno: IDR 4P e 8 circuitos',l:[['i4','20x2'],['16x3','20x3','b32']],por:8,bar:'LR'},
+m6:{n:'Geral, IDR, DPS e 3 fileiras',l:[['g63','i4','d4'],['16x4','20x6','25x2'],['i2','16','i2','16','i2','20x3']],por:12,bar:'LRT'}};
+function peca(c){const[a,q=1]=c.split('x');const k=a[0];
+if(k==='i')return{tipo:a==='i4'?'idr4':'idr2',a:a==='i4'?63:40,cur:'-',n:'IDR',q:1};
+if(k==='d')return{tipo:'dps',a:0,cur:'-',n:'DPS',q:+a.slice(1)};
+if(k==='g')return{tipo:'tri',a:+a.slice(1),cur:'C',n:'Geral',q:1};
+if(k==='b')return{tipo:'bi',a:+a.slice(1),cur:'C',n:'',q:+q};
+return{tipo:'mono',a:+a,cur:'C',n:'',q:+q}}
+function modeloQuadro(id){const M=MQ[id],Q=D.qdc,devs=[],bars=[],wires=[],rows=[],W=M.por*54,x0=70,H=(M.l.length-1)*290+205;let num=1;
+M.l.forEach((lista,f)=>{let x=x0;const row=[];for(const c of lista){const p=peca(c);for(let j=0;j<p.q;j++){const d={id:uid(),tipo:p.tipo,a:p.a,cur:p.cur,c:'',n:p.n||String(num++),x,y:f*290,r:0};devs.push(d);row.push(d);x+=TIPOS[d.tipo][1]*54}}rows.push(row);bars.push({id:uid(),t:'RAIL',n:M.por,a:0,x:x0,y:f*290+95,r:0})});
+const vert=(t,x)=>{const b={id:uid(),t,n:14,a:80,x:x-138+19,y:H/2-19,r:90};bars.push(b);return b},hor=(t,x,y)=>{const b={id:uid(),t,n:12,a:80,x,y,r:0};bars.push(b);return b};
+let N,PE;const s=M.bar;
+if(s.includes('L'))N=vert('N',4);if(s.includes('R'))PE=vert('PE',x0+W+20);
+if(s==='TB'){N=hor('N',x0,-85);PE=hor('PE',x0+W-300,H+55)}
+else{if(s.includes('T'))hor('N',x0+W-300,-85);if(s.includes('BB')){hor('N',x0-20,H+55);hor('PE',x0+300,H+55)}else if(s.includes('B'))hor('N',x0+100,H+55)}
+const fio=(a,i,b,j,cor,mm)=>wires.push({a:[a.id,i],b:[b.id,j],cor,mm}),polos=d=>TIPOS[d.tipo][1],base=d=>polos(d);
+const todos=rows.flat(),geral=todos.find(d=>d.tipo==='tri')||todos.find(d=>d.tipo.startsWith('idr'))||todos[0],idr=todos.find(d=>d.tipo.startsWith('idr'));
+rows.forEach((r,f)=>{const alvo=r.find(d=>d!==geral&&d.tipo!=='dps');if(alvo)fio(geral,base(geral),alvo,0,f%2?'#111111':'#dc2626',16);
+for(let i=1;i<r.length;i++)if(r[i].tipo==='mono'&&r[i-1].tipo==='mono')fio(r[i-1],0,r[i],0,'#dc2626',6)});
+if(idr&&N)fio(idr,polos(idr)*2-1,N,0,'#38bdf8',16);
+todos.filter(d=>d.tipo==='dps').forEach((d,i)=>PE&&fio(d,1,PE,i,'#16a34a',6));
+Object.assign(Q,{devs,bars,wires,trilhos:false,filas:M.l.length,por:M.por,folga:{c:2,b:2,e:2,d:2}})}
+const q4=qdc;qdc=()=>{q4();const box=$('qb').parentNode;
+box.insertAdjacentHTML('afterbegin',`<p>Modelos prontos: <select id="mq"><option value="">Escolha um quadro…</option>${Object.entries(MQ).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join('')}</select></p>`);
+$('mq').onchange=e=>{const id=e.target.value;if(!id||!confirm('Substituir a montagem do quadro por este modelo? Você pode desfazer depois.'))return;mark();modeloQuadro(id);qsel=pend=null;all()}};
 pick('sel');
 </script><script>if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});</script></body></html>
 
