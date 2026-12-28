@@ -1,5 +1,7 @@
 CAD ELÉTRICO - COMO ABRIR
 
+Arquivo único: "cad-eletrico.html" funciona sozinho em qualquer navegador.
+
 ANTES DE TUDO: extraia o ZIP (no Windows: botão direito > Extrair tudo).
 
 JEITO MAIS FÁCIL (qualquer computador, sem instalar):

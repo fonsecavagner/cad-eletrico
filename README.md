@@ -7,6 +7,7 @@ Autor: Vagner Fonseca · Contato: <vagner@vagner.net.br>
 Editor visual de planta elétrica residencial e de quadro (QDC), que roda no navegador. Abre em branco e traz dois modelos de uso no menu **Arquivo**: *casa esquemática* e *Casa Tinguá*.
 
 ## Usar
+- **Arquivo único:** abra `cad-eletrico.html` em qualquer navegador; funciona sozinho, sem os outros arquivos.
 - **Sem instalar:** baixe o repositório (Code > Download ZIP), extraia e abra `1 - ABRIR AQUI.html`.
 - **Atalho no Windows:** `2 - Instalar no Windows.bat`.
 - **Linux:** `sh sistema/instalar-linux.sh`. **macOS:** `sh sistema/iniciar-mac.command`. Ambos usam Python 3.
@@ -22,6 +23,7 @@ Cômodos em vários formatos, paredes, portas, janelas, móveis, pontos elétric
 ## Estrutura
 | Pasta | Conteúdo |
 |---|---|
+| `cad-eletrico.html` | o programa em um único arquivo |
 | `app/` | o programa (PWA) |
 | `sistema/` | atalhos e instaladores |
 | `exemplos/` | os dois modelos em `.json` |
