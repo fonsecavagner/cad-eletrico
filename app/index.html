@@ -125,7 +125,7 @@ onkeydown=e=>{if(/INPUT|SELECT/.test(e.target.tagName))return;const k=e.key.toLo
 $('cs').onchange=e=>{const i=e.target.closest('.c').dataset.i,k=e.target.dataset.k;mark();D.circs[i][k]=e.target.type==='number'?+e.target.value:e.target.value;all()};
 $('cs').onclick=e=>{if(!e.target.hasAttribute('data-x'))return;mark();const[c]=D.circs.splice(e.target.closest('.c').dataset.i,1);D.items.forEach(o=>{if(o.c===c.id)o.c=''});all()};
 $('ac').onclick=()=>{mark();D.circs.push({id:uid(),n:'Novo circuito',mm:2.5,a:20,v:127,cor:'#7c3aed'});all()};
-const down=(n,t,m)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:m}));a.download=n;a.click()};
+let down=(n,t,m)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:m}));a.download=n;a.click()};
 $('un').onclick=()=>hist(un,re);$('re').onclick=()=>hist(re,un);$('fit').onclick=()=>{view={x:0,y:0,w:860,h:700};draw()};
 $('sj').onclick=()=>down('projeto-eletrico.json',JSON.stringify(D),'application/json');
 $('sv').onclick=()=>{const s=sel;sel=null;draw();const c=S.cloneNode(true);c.setAttribute('xmlns','http://www.w3.org/2000/svg');c.setAttribute('viewBox','0 0 860 700');c.querySelector('rect[fill="url(#g)"]').remove();down('planta.svg',c.outerHTML,'image/svg+xml');sel=s;draw()};
@@ -267,7 +267,7 @@ const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${fmt==='svg'?mw+'mm':
 if(fmt==='svg')return down(nome+'.svg',svg,'image/svg+xml');
 const url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'})),im=new Image();
 im.onload=()=>{const cv=document.createElement('canvas');cv.width=W;cv.height=H;cv.getContext('2d').drawImage(im,0,0,W,H);URL.revokeObjectURL(url);
-cv.toBlob(b=>{if(!b)return alert('Não foi possível gerar a imagem. Tente 150 dpi.');const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=nome+(fmt==='png'?'.png':'.jpg');a.click()},'image/'+fmt,.95)};
+cv.toBlob(b=>{if(!b)return alert('Não foi possível gerar a imagem. Tente 150 dpi.');down(nome+(fmt==='png'?'.png':'.jpg'),b)},'image/'+fmt,.95)};
 im.onerror=()=>alert('Não foi possível gerar a imagem. Tente exportar em SVG.');im.src=url}
 $('sv').textContent='Exportar imagem (PNG, JPG, SVG)';$('sv').onclick=()=>{alvo='planta';$('ex').showModal()};$('ex0').onclick=()=>$('ex').close();$('eok').onclick=()=>{$('ex').close();exportar()};
 const pr2=props;props=()=>{pr2();const o=get(sel);if(o?.t!=='mov'||o.k==='img')return;const porta=o.k==='porta';
@@ -476,6 +476,22 @@ svg.onpointerdown=e=>{const g=e.target.closest('[data-pc]'),id=g?.dataset.pc;if(
 if(id&&qm.has(id)&&!e.target.closest('[data-tm]')){svg.setPointerCapture(e.pointerId);d={s:pos(e),before:JSON.stringify(D),a:todos().filter(o=>qm.has(o.id)).map(o=>({o,x:+o.x,y:+o.y}))};return}um(e)};
 svg.onpointermove=e=>{if(!d)return mv(e);const p=pos(e),dx=Math.round(p[0]-d.s[0]),dy=Math.round(p[1]-d.s[1]);d.moved=true;d.a.forEach(({o,x,y})=>{o.x=x+dx;o.y=y+dy});svg.innerHTML=placa().g};
 svg.onpointerup=svg.onpointercancel=e=>{if(!d)return up(e);if(d.moved){un.push(d.before);re=[];d=null;all()}else d=null}};
+let pasta=null;
+const escrever=async(h,b)=>{const w=await h.createWritable();await w.write(b);await w.close()};
+const avisar=m=>{$('toast').textContent=m;setTimeout(()=>$('toast').textContent='',4000)};
+down=async(n,t,m)=>{const blob=t instanceof Blob?t:new Blob([t],{type:m});
+try{if(pasta){let existe=true;try{await pasta.getFileHandle(n)}catch(e){if(e.name!=='NotFoundError')throw e;existe=false}
+if(existe&&!confirm('"'+n+'" já existe na pasta. Substituir?'))return false;await escrever(await pasta.getFileHandle(n,{create:true}),blob);avisar('✔ Salvo em '+pasta.name+'/'+n);return n}
+if(window.showSaveFilePicker){const h=await showSaveFilePicker({suggestedName:n,id:'cad-eletrico'});await escrever(h,blob);avisar('✔ Salvo: '+h.name);return h.name}}
+catch(e){if(e.name==='AbortError')return false;avisar('Não foi possível gravar no local escolhido; usando o download do navegador.')}
+const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=n;a.click();return n};
+const bp=document.createElement('button');bp.textContent='📁 Escolher pasta para salvar';
+bp.onclick=async()=>{if(!window.showDirectoryPicker)return alert('Este navegador não permite escolher a pasta pela página.\n\nAtive nas configurações dele a opção de perguntar onde salvar cada arquivo (no Firefox: Configurações > Geral > Downloads).');
+try{pasta=await showDirectoryPicker({id:'cad-eletrico',mode:'readwrite'});bp.textContent='📁 Pasta: '+pasta.name;avisar('✔ Os arquivos serão salvos em '+pasta.name)}catch(e){if(e.name!=='AbortError')alert('Não foi possível usar essa pasta. Escolha outra.')}};
+$('sj').before(bp);
+$('sj').onclick=async()=>{let nome=D.nome||'projeto-eletrico';
+if(pasta||!window.showSaveFilePicker){const r=prompt('Nome do projeto:',nome);if(r===null)return;nome=r.replace(/[\\/:*?"<>|]/g,'-').trim().replace(/\.json$/i,'')||'projeto-eletrico'}
+const antes=D.nome;D.nome=nome;const salvo=await down(nome+'.json',JSON.stringify(D),'application/json');if(salvo)D.nome=salvo.replace(/\.json$/i,'');else D.nome=antes;save()};
 pick('sel');
 </script><script>if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});</script></body></html>
 
