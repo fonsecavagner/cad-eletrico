@@ -80,7 +80,7 @@ for(const o of [...D.items].sort((a,b)=>z(a)-z(b))){const on=o.id===sel;h+=`<g d
 if(o.t==='room')h+=`<polygon points="${(o.s||[[0,0],[1,0],[1,1],[0,1]]).map(p=>[+o.x+p[0]*o.w,+o.y+p[1]*o.h])}" fill="transparent"/>`+paredes(o,on)+T(+o.x+8,+o.y+16,o.n,12,'#132238','start')+T(+o.x+8,+o.y+29,(o.w/M).toFixed(1)+' × '+(o.h/M).toFixed(1)+' m',9,'#64748b','start')+(on?`<rect data-h="size" x="${+o.x+ +o.w-7}" y="${+o.y+ +o.h-7}" width="14" height="14" fill="#1456b8"/>`+(o.s||[[0,0],[1,0],[1,1],[0,1]]).map((p,i)=>`<circle data-h="${i}" cx="${+o.x+p[0]*o.w}" cy="${+o.y+p[1]*o.h}" r="5" fill="#fff" stroke="#1456b8"/>`).join('')+(o.s||[[0,0],[1,0],[1,1],[0,1]]).map((p,i,a)=>{const q=a[(i+1)%a.length];return `<circle data-h="m${i}" cx="${+o.x+(p[0]+q[0])/2*o.w}" cy="${+o.y+(p[1]+q[1])/2*o.h}" r="4" fill="#f59e0b"/>`}).join(''):'');
 else if(o.t==='wall'||o.t==='wire'){const a=pts(o),l=a.join(' '),w=o.t==='wall';h+=`<polyline points="${esc(l)}" fill="none" stroke="transparent" stroke-width="14"/>`+(o.mat&&o.mat!=='rig'?flex(a,on?'#1456b8':col(o.c),+o.g||7,o.mat):`<polyline points="${esc(l)}" fill="none" stroke="${on?'#1456b8':w?'#1e293b':col(o.c)}" stroke-width="${+o.g||(w?7:2.5)}" ${w?'':'stroke-dasharray="7 4"'}/>`)+(on?a.map((p,i)=>`<circle data-h="${i}" cx="${+p[0]}" cy="${+p[1]}" r="6" fill="#fff" stroke="#1456b8" stroke-width="2"/>`).join('')+`<rect data-h="z" x="${Math.max(...a.map(p=>p[0]))+8}" y="${Math.max(...a.map(p=>p[1]))+8}" width="10" height="10" fill="#1456b8"/>`:'')}
 else if(o.t==='mov')h+=mov(o,on);
-else if(o.t==='text')h+=T(o.x,o.y,o.n||'Texto',14*(+o.z||1),on?'#1456b8':'#132238')+(on?`<rect data-h="z" x="${+o.x+30*(+o.z||1)}" y="${+o.y+2}" width="10" height="10" fill="#1456b8"/>`:'');
+else if(o.t==='text')h+=`<g transform="rotate(${+o.r||0} ${+o.x} ${+o.y})">`+T(o.x,o.y,o.n||'Texto',14*(+o.z||1),on?'#1456b8':'#132238')+(on?`<rect data-h="z" x="${+o.x+30*(+o.z||1)}" y="${+o.y+2}" width="10" height="10" fill="#1456b8"/>`:'')+'</g>';
 else{const s=SYM[o.k]||SYM.cx,c=col(o.c);h+=`<g transform="translate(${+o.x} ${+o.y}) rotate(${+o.r||0}) scale(${+o.z||1})">`+(o.k==='qdc'?`<rect x="-24" y="-11" width="48" height="22" fill="#132238"/>`:`<circle r="12" fill="#fff" stroke="${c}" stroke-width="2"/>`)+(on?'<circle r="18" fill="none" stroke="#1456b8" stroke-dasharray="3 3"/>':'')+icon(o.k,c,s[1])+'</g>'+(on?`<rect data-h="z" x="${+o.x+12*(+o.z||1)}" y="${+o.y+12*(+o.z||1)}" width="10" height="10" fill="#1456b8"/>`:'')+T(o.x,+o.y+13+12*(+o.z||1),[o.n,o.h?'h='+o.h:''].join(' ').trim(),9)}
 h+='</g>'}
 if(draft)h+=`<polyline points="${esc(draft.p.map(pt).join(' '))}" fill="none" stroke="#1456b8" stroke-width="3"/>`;S.innerHTML=h}
@@ -492,6 +492,24 @@ $('sj').before(bp);
 $('sj').onclick=async()=>{let nome=D.nome||'projeto-eletrico';
 if(pasta||!window.showSaveFilePicker){const r=prompt('Nome do projeto:',nome);if(r===null)return;nome=r.replace(/[\\/:*?"<>|]/g,'-').trim().replace(/\.json$/i,'')||'projeto-eletrico'}
 const antes=D.nome;D.nome=nome;const salvo=await down(nome+'.json',JSON.stringify(D),'application/json');if(salvo)D.nome=salvo.replace(/\.json$/i,'');else D.nome=antes;save()};
+const pr6=props;props=()=>{pr6();const o=get(sel);if(o?.t!=='text')return;
+$('dup').insertAdjacentHTML('beforebegin',`<label>Ângulo °<input id="ta" type="number" step="5" value="${+o.r||0}"></label><button id="t90">↻ Girar 90°</button><button id="t0">Na horizontal</button>`);
+const g=v=>{mark();o.r=((v%360)+360)%360;all()};$('ta').onchange=e=>g(+e.target.value||0);$('t90').onclick=()=>g((+o.r||0)+90);$('t0').onclick=()=>g(0)};
+const corOk=c=>/^#[0-9a-f]{6}$/i.test(c||''),COLORIVEL=['text','wall','room','mov','sym'];
+const dr3=draw;draw=()=>{dr3();for(const o of D.items){if(!corOk(o.cor)||!COLORIVEL.includes(o.t)||o.k==='img')continue;const g=S.querySelector(`[data-id="${CSS.escape(o.id)}"]`);if(!g)continue;const c=o.cor;
+const livre=e=>e.getAttribute('data-h')==null&&e.getAttribute('stroke')!=='transparent'&&!(e.getAttribute('stroke')==='#1456b8'&&e.getAttribute('stroke-dasharray'));
+const pinta=(q,a)=>g.querySelectorAll(q).forEach(e=>livre(e)&&e.setAttribute(a,c));
+if(o.t==='text')pinta('text','fill');
+else if(o.t==='wall')pinta('polyline','stroke');
+else if(o.t==='room'){pinta('g[mask] line','stroke');pinta('text','fill')}
+else if(o.t==='mov'){g.querySelectorAll('rect,ellipse,path,circle').forEach(e=>{if(!livre(e))return;const f=e.getAttribute('fill');if(f?.startsWith('url('))e.setAttribute('fill',c);else if(e.getAttribute('stroke'))e.setAttribute('stroke',c)});pinta('text','fill')}
+else{g.querySelectorAll('circle,rect,path').forEach(e=>{const s=e.getAttribute('stroke');if(livre(e)&&s&&s!=='none')e.setAttribute('stroke',c)});pinta('text','fill')}}};
+const pr7=props;props=()=>{pr7();const o=get(sel);if(!o||!COLORIVEL.includes(o.t)||o.k==='img')return;
+const padrao=o.t==='text'?'#132238':o.t==='sym'?col(o.c):o.t==='mov'?'#b7854f':'#1e293b',nomes={text:'os textos',wall:'as paredes',room:'os cômodos',mov:'os iguais a este',sym:'os iguais a este'};
+$('dup').insertAdjacentHTML('beforebegin',`<label>Cor<input type="color" id="co" value="${corOk(o.cor)?o.cor:padrao}"></label><button id="cp">Cor padrão</button><button id="ct">Aplicar cor a todos ${nomes[o.t].replace(/^as /,'').replace(/^os /,'')}</button>`);
+if(o.t==='wall')$('ct').textContent='Aplicar cor a todas as paredes';
+$('co').onchange=e=>{mark();o.cor=e.target.value;all()};$('cp').onclick=()=>{mark();delete o.cor;all()};
+$('ct').onclick=()=>{const c=$('co').value;mark();D.items.filter(i=>i.t===o.t&&(!['mov','sym'].includes(o.t)||i.k===o.k)).forEach(i=>i.cor=c);all()}};
 pick('sel');
 </script></body></html>
 

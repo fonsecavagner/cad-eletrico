@@ -15,6 +15,11 @@ Editor visual de planta elétrica residencial e de quadro (QDC), que roda no nav
 ## Recursos
 Cômodos em vários formatos, paredes, portas, janelas, móveis, pontos elétricos, eletrodutos e conduítes, circuitos numerados, montagem do QDC, exportação em PNG/JPG/SVG (A4) e projetos em `.json`. Veja [a documentação](docs/documentacao.pdf).
 
+## Publicar no GitHub Pages
+1. Crie um repositório e envie estes arquivos para o branch `main`.
+2. Em **Settings > Pages > Source**, escolha **GitHub Actions**.
+3. Em **Actions**, rode "Publicar no GitHub Pages" (ou faça um novo push). O endereço aparece no resultado.
+
 ## Estrutura
 | Pasta | Conteúdo |
 |---|---|
